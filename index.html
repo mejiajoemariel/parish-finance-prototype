@@ -1,0 +1,538 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parish Finance Ledger</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,650&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: app shell — header with role switcher, scrollable section tabs, one working column of cards and ledgers */
+:root{
+  --bg:#f6f5f1; --surface:#ffffff; --sunk:#efede6; --line:#dcd8cc; --fg:#1d2321; --muted:#5d6661;
+  --accent:#1f5a4a; --accent-ink:#ffffff; --accent-soft:#dcebe5; --gold:#9a7420; --gold-soft:#f3ead3;
+  --good:#2f7a45; --good-soft:#dff0e3; --warn:#a1640c; --warn-soft:#f8ead2; --bad:#a63a2f; --bad-soft:#f6dedb;
+  --priest:#7a4f9a; --parish:#1f5a4a; --diocese:#9a7420;
+  --display:"Fraunces", Georgia, "Times New Roman", serif;
+  --body:"IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono:"IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#131715; --surface:#1b201e; --sunk:#222826; --line:#333b37; --fg:#e8ece9; --muted:#9ba59f;
+  --accent:#6fbfa5; --accent-ink:#0f1a16; --accent-soft:#1f3a31; --gold:#d6ad55; --gold-soft:#3a3020;
+  --good:#7fcf95; --good-soft:#1e3626; --warn:#e3a650; --warn-soft:#3b2e1a; --bad:#ec8a7f; --bad-soft:#3d2320;
+  --priest:#b892d8; --parish:#6fbfa5; --diocese:#d6ad55; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#131715; --surface:#1b201e; --sunk:#222826; --line:#333b37; --fg:#e8ece9; --muted:#9ba59f;
+  --accent:#6fbfa5; --accent-ink:#0f1a16; --accent-soft:#1f3a31; --gold:#d6ad55; --gold-soft:#3a3020;
+  --good:#7fcf95; --good-soft:#1e3626; --warn:#e3a650; --warn-soft:#3b2e1a; --bad:#ec8a7f; --bad-soft:#3d2320;
+  --priest:#b892d8; --parish:#6fbfa5; --diocese:#d6ad55; color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:14px;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 48px}
+header.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding-block:18px 12px;border-bottom:1px solid var(--line)}
+.brand h1{font-family:var(--display);font-weight:650;font-size:1.45rem;margin:0;letter-spacing:-.01em;text-wrap:balance}
+.brand p{margin:0;color:var(--muted);font-size:.82rem}
+.who{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+label.f{display:flex;flex-direction:column;gap:3px;font-size:.72rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);min-width:0}
+select,input,textarea{font:inherit;font-size:.9rem;color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:7px 9px;min-width:0;width:100%}
+input:focus-visible,select:focus-visible,button:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.banner{margin-top:12px;font-size:.8rem;color:var(--warn);background:var(--warn-soft);border-radius:6px;padding:6px 10px}
+nav.tabs{display:flex;gap:4px;overflow-x:auto;padding-block:10px;border-bottom:1px solid var(--line);scrollbar-width:thin}
+nav.tabs button{flex:0 0 auto;border:0;background:none;color:var(--muted);font:inherit;font-weight:500;padding:7px 12px;border-radius:999px;cursor:pointer}
+nav.tabs button[aria-current="page"]{background:var(--accent);color:var(--accent-ink)}
+nav.tabs button:hover:not([aria-current="page"]){background:var(--sunk);color:var(--fg)}
+main{display:flex;flex-direction:column;gap:18px;padding-top:18px}
+h2{font-family:var(--display);font-weight:500;font-size:1.25rem;margin:0;text-wrap:balance}
+h3{font-size:.78rem;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:0 0 10px;font-weight:600}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.grid2{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:2px;border-top:3px solid var(--k,var(--line))}
+.kpi .l{font-size:.75rem;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.kpi .v{font-family:var(--mono);font-size:1.35rem;font-weight:500;font-variant-numeric:tabular-nums}
+.kpi .s{font-size:.78rem;color:var(--muted)}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:.86rem}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:.72rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;background:var(--sunk);white-space:nowrap}
+tr:last-child td{border-bottom:0}
+tfoot td{font-weight:600;background:var(--sunk)}
+.pill{display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap;background:var(--sunk);color:var(--muted)}
+.pill.good{background:var(--good-soft);color:var(--good)} .pill.warn{background:var(--warn-soft);color:var(--warn)} .pill.bad{background:var(--bad-soft);color:var(--bad)} .pill.info{background:var(--accent-soft);color:var(--accent)} .pill.gold{background:var(--gold-soft);color:var(--gold)}
+button.b{font:inherit;font-size:.84rem;font-weight:600;border-radius:6px;padding:7px 12px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--accent-ink);white-space:nowrap}
+button.b.ghost{background:transparent;color:var(--accent)}
+button.b.danger{background:transparent;border-color:var(--bad);color:var(--bad)}
+button.b.sm{padding:4px 9px;font-size:.78rem}
+button.b:disabled{opacity:.45;cursor:not-allowed}
+form.fm{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));align-items:end}
+form.fm .wide{grid-column:1/-1}
+.split{display:flex;height:10px;border-radius:99px;overflow:hidden;background:var(--sunk)}
+.split i{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:.78rem;color:var(--muted);margin-top:6px}
+.legend b{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.muted{color:var(--muted)} .small{font-size:.8rem}
+.actions{display:flex;gap:6px;flex-wrap:wrap}
+.bar{height:8px;border-radius:4px;background:var(--accent);min-width:2px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:8px;font-size:.86rem;z-index:50;max-width:calc(100% - 32px)}
+.overlay{position:fixed;inset:0;background:rgba(10,14,12,.45);display:flex;align-items:center;justify-content:center;z-index:40;padding:16px}
+.modal{background:var(--surface);border-radius:12px;padding:18px;width:min(520px,100%);max-height:90%;overflow:auto;display:flex;flex-direction:column;gap:12px}
+.err{color:var(--bad);font-size:.82rem}
+.empty{color:var(--muted);padding:14px;text-align:center}
+.steps{display:flex;flex-wrap:wrap;gap:6px;font-size:.75rem}
+.steps span{padding:2px 8px;border-radius:99px;background:var(--sunk);color:var(--muted)}
+.steps span.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+@media (prefers-reduced-motion:no-preference){nav.tabs button,button.b{transition:background .15s,color .15s}}
+@media (max-width:560px){.brand h1{font-size:1.2rem}.who{width:100%}.who label.f{flex:1 1 140px}}
+</style>
+
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Parish Finance Ledger</h1>
+      <p id="sub">Sample Diocese · prototype</p>
+    </div>
+    <div class="who">
+      <label class="f" for="role">Signed in as
+        <select id="role"></select>
+      </label>
+      <label class="f" for="parishSel" id="parishWrap">Parish
+        <select id="parishSel"></select>
+      </label>
+      <button class="b ghost sm" id="reset" type="button">Reset sample data</button>
+    </div>
+  </header>
+  <div class="banner">Prototype with sample parishes and figures. Changes are saved only in this browser. Switch roles above to see what each person can do.</div>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  <main id="main"></main>
+</div>
+
+<script>
+(function(){
+"use strict";
+const KEY="pfl-proto-v2";
+const LIMIT=5000; // parish priest approval limit; above this the diocese also approves
+const ROLES=[
+  {id:"dadmin",name:"Diocese Administrator",scope:"diocese"},
+  {id:"dfin",name:"Diocese Finance Officer",scope:"diocese"},
+  {id:"vicar",name:"Vicar Forane, Vicariate of San Roque",scope:"diocese",vic:"V1"},
+  {id:"priest",name:"Parish Priest (PFC head)",scope:"parish"},
+  {id:"coord",name:"Finance Coordinator",scope:"parish"},
+  {id:"treas",name:"Treasurer",scope:"parish"},
+  {id:"sec",name:"Secretary",scope:"parish"},
+  {id:"member",name:"PFC Member",scope:"parish"}
+];
+const CATS=[
+  {id:"sun",name:"Sunday Mass collection",g:"Collection",rule:"split"},
+  {id:"wkd",name:"Weekday Mass collection",g:"Collection",rule:"split"},
+  {id:"bap",name:"Baptism",g:"Sacramental",rule:"split"},
+  {id:"wed",name:"Wedding",g:"Sacramental",rule:"split"},
+  {id:"fun",name:"Funeral / blessing",g:"Sacramental",rule:"split"},
+  {id:"int",name:"Mass intentions",g:"Sacramental",rule:"split"},
+  {id:"cer",name:"Certificates",g:"Sacramental",rule:"split"},
+  {id:"don",name:"General donation",g:"Donation",rule:"split"},
+  {id:"ren",name:"Donation for church renovation",g:"Donation",rule:"split"},
+  {id:"sem",name:"Special collection",g:"Collection",rule:"split"},
+  {id:"ren2",name:"Hall rental",g:"Other",rule:"split"},
+  {id:"fr",name:"Fundraising",g:"Other",rule:"split"}
+];
+const RULE_LABEL={split:"50 / 40 / 10",parish:"100% Parish Fund",diocese:"100% Diocese Fund"};
+const FUND_LABEL={priest:"Parish Priest share",parish:"Parish Fund",diocese:"Diocese Fund"};
+
+/* ---------- dates ---------- */
+const iso=d=>d.toISOString().slice(0,10);
+const now=new Date(); const TODAY=iso(new Date(Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())));
+const D=s=>new Date(s+"T00:00:00Z");
+const addDays=(s,n)=>{const d=D(s);d.setUTCDate(d.getUTCDate()+n);return iso(d)};
+const weekOf=s=>{const d=D(s);const k=(d.getUTCDay()+6)%7;d.setUTCDate(d.getUTCDate()-k);return iso(d)};
+const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const nice=s=>{const d=D(s);return MON[d.getUTCMonth()]+" "+d.getUTCDate()};
+const weekLabel=w=>nice(w)+" – "+nice(addDays(w,6));
+const CUR=weekOf(TODAY);
+
+/* ---------- money ---------- */
+const r2=n=>Math.round(n*100)/100;
+const peso=n=>"₱"+(n||0).toLocaleString("en-PH",{minimumFractionDigits:2,maximumFractionDigits:2});
+const shares=e=>{const c=CATS.find(c=>c.id===e.cat);const a=e.amount;
+  if(c.rule==="parish")return{priest:0,parish:a,diocese:0};
+  if(c.rule==="diocese")return{priest:0,parish:0,diocese:a};
+  const p=r2(a*.5),d=r2(a*.1);return{priest:p,parish:r2(a-p-d),diocese:d}};
+
+/* ---------- sample data ---------- */
+function seed(){
+  let n=1;const id=p=>p+(n++);
+  const parishes=[
+    {id:"P1",name:"St. Joseph the Worker Parish",town:"Poblacion",vic:"V1",priest:"Fr. Ramon Dela Cruz",bank:"Landbank · SA 0123-45"},
+    {id:"P2",name:"Our Lady of the Rosary Parish",town:"San Roque",vic:"V1",priest:"Fr. Antonio Reyes",bank:"BPI · SA 8890-12"},
+    {id:"P3",name:"San Isidro Labrador Parish",town:"Mabini",vic:"V2",priest:"Fr. Gabriel Santos",bank:"PNB · SA 4411-07"}
+  ];
+  const s={parishes,income:[],disb:[],deposits:[],remits:[],assets:[],weeks:{},log:[],seq:1000};
+  const scale={P1:1,P2:.72,P3:.5};
+  const weeks=[-4,-3,-2,-1].map(k=>addDays(CUR,7*k));
+  parishes.forEach(p=>{
+    const f=scale[p.id];s.weeks[p.id]={};
+    weeks.forEach((w,wi)=>{
+      const sun=addDays(w,6);
+      const add=(cat,amt,day,or)=>s.income.push({id:id("I"),parish:p.id,date:addDays(w,day),cat,amount:r2(amt*f),or:"OR-"+(4100+n),by:"Treasurer"});
+      add("sun",38500+wi*1250,6);add("wkd",6200+wi*300,2);add("int",4800,3);add("bap",3000+wi*500,5);
+      if(wi%2===0)add("wed",8000,5);add("fun",2500,1);add("cer",600,4);add("don",5000+wi*2000,6);
+      if(wi===1)add("ren",25000,6);if(wi===2)add("sem",7400,6);if(wi===3)add("ren2",3500,5);
+      const tot=s.income.filter(e=>e.parish===p.id&&weekOf(e.date)===w).reduce((a,e)=>a+e.amount,0);
+      s.deposits.push({id:id("B"),parish:p.id,date:addDays(sun,1),amount:r2(Math.floor(tot*.9/1000)*1000),bank:p.bank,ref:"DS-"+(77000+n)});
+      const last=wi===3;
+      s.weeks[p.id][w]={status:last?(p.id==="P3"?"open":p.id==="P2"?"submitted":"approved"):"approved",submittedBy:"Finance Coordinator",approvedBy:last&&p.id!=="P1"?null:p.priest};
+    });
+    s.weeks[p.id][CUR]={status:"open"};
+    s.remits.push({id:id("R"),parish:p.id,amount:r2(9200*f),date:addDays(weeks[1],8),status:"received",ref:"Bank transfer"});
+    s.remits.push({id:id("R"),parish:p.id,amount:r2(9600*f),date:addDays(weeks[3],8),status:p.id==="P1"?"sent":"received",ref:"Bank transfer"});
+    const dd=(o)=>s.disb.push(Object.assign({id:id("D"),owner:p.id,mode:"cash",requestedBy:"Treasurer"},o));
+    dd({date:addDays(weeks[0],2),fund:"parish",payee:"Meralco",purpose:"Electricity, church and rectory",amount:r2(14800*f),mode:"check",status:"closed",receipts:r2(14800*f)});
+    dd({date:addDays(weeks[1],3),fund:"parish",payee:"Sacristan honoraria",purpose:"Honoraria for 3 sacristans",amount:r2(9000*f),status:"closed",receipts:r2(9000*f)});
+    dd({date:addDays(weeks[2],1),fund:"parish",payee:"J. Mercado Hardware",purpose:"Roof repair materials, cash advance",amount:r2(32000*f),status:"liquidation",receipts:r2(29450*f)});
+    dd({date:addDays(weeks[3],2),fund:"parish",payee:"Fiesta committee",purpose:"Parish fiesta preparations, cash advance",amount:r2(20000*f),status:"released"});
+    dd({date:addDays(weeks[3],4),fund:"priest",payee:p.priest,purpose:"Priest share, weekly draw",amount:r2(40000*f),status:"closed",receipts:r2(40000*f)});
+    dd({date:addDays(CUR,0),fund:"parish",payee:"Sound system supplier",purpose:"New church sound system",amount:r2(68000*f),mode:"check",status:"requested"});
+    const A=(o)=>s.assets.push(Object.assign({id:id("A"),parish:p.id,status:"In use"},o));
+    A({tag:p.id+"-LND-001",name:"Church and rectory lot",cat:"Land",acq:"1958-03-19",cost:1200000,cond:"—",loc:"Poblacion"});
+    A({tag:p.id+"-BLD-001",name:"Parish church",cat:"Building",acq:"1962-05-01",cost:3500000,cond:"Fair",loc:"Church grounds"});
+    A({tag:p.id+"-VEH-001",name:"Toyota Hiace service van",cat:"Vehicle",acq:"2019-08-12",cost:1450000,cond:"Good",loc:"Rectory garage"});
+    A({tag:p.id+"-EQP-004",name:"Sound system (mixer, 8 speakers)",cat:"Equipment",acq:"2015-02-02",cost:185000,cond:"Poor",loc:"Church",status:"For repair"});
+    A({tag:p.id+"-LIT-010",name:"Processional cross, silver",cat:"Liturgical",acq:"1975-01-01",cost:60000,cond:"Good",loc:"Sacristy"});
+  });
+  s.ddisb=[
+    {id:id("DD"),owner:"diocese",fund:"diocese",date:addDays(CUR,-12),payee:"Seminary formation fund",purpose:"Seminarian allowances, November",amount:45000,status:"closed",receipts:45000,mode:"check",requestedBy:"Diocese Finance Officer"},
+    {id:id("DD"),owner:"diocese",fund:"diocese",date:addDays(CUR,-3),payee:"Clergy retreat house",purpose:"Annual clergy retreat venue",amount:28000,status:"approved",mode:"check",requestedBy:"Diocese Finance Officer"}
+  ];
+  s.log.push({t:new Date().toISOString(),who:"System",parish:null,what:"Sample data loaded"});
+  return s;
+}
+let S;
+function load(){try{const raw=localStorage.getItem(KEY);if(raw){S=JSON.parse(raw);return}}catch(e){}S=seed()}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+load();
+
+/* ---------- context ---------- */
+let ctx={role:"treas",parish:"P1",tab:"dash",view:null};
+try{const c=JSON.parse(sessionStorage.getItem(KEY+"-ctx")||"null");if(c)ctx=Object.assign(ctx,c)}catch(e){}
+const role=()=>ROLES.find(r=>r.id===ctx.role);
+const isDio=()=>role().scope==="diocese";
+const P=id=>S.parishes.find(p=>p.id===id);
+const VIC={V1:"Vicariate of San Roque",V2:"Vicariate of Mabini"};
+const visParishes=()=>role().vic?S.parishes.filter(p=>p.vic===role().vic):S.parishes;
+const visIds=()=>visParishes().map(p=>p.id);
+const curParish=()=>isDio()?ctx.view:ctx.parish;
+const can=a=>{const r=ctx.role;const m={
+  income:["treas","sec"],request:["treas"],approve:["priest"],release:["treas"],liquidate:["treas"],verify:["coord","member"],
+  deposit:["treas"],remit:["treas"],asset:["sec","treas"],submitWeek:["coord"],approveWeek:["priest"],
+  dApprove:["dadmin"],dReceive:["dfin"],dRequest:["dfin"],dRelease:["dfin"],dVerify:["dadmin"]};
+  return (m[a]||[]).includes(r)&&!(isDio()&&ctx.view&&!a.startsWith("d")&&a!=="dApprove")};
+function log(what,parish){S.log.unshift({t:new Date().toISOString(),who:role().name+(parish&&!isDio()?" · "+P(parish).name:""),parish:parish||null,what});save()}
+
+/* ---------- calculations ---------- */
+const spent=d=>d.status==="closed"||d.status==="liquidation"?(d.receipts??d.amount):["released"].includes(d.status)?d.amount:0;
+function fundBal(pid){
+  const inc=S.income.filter(e=>e.parish===pid);const b={priest:0,parish:0,diocese:0};
+  inc.forEach(e=>{const s=shares(e);b.priest+=s.priest;b.parish+=s.parish;b.diocese+=s.diocese});
+  const committed={priest:0,parish:0};
+  S.disb.filter(d=>d.owner===pid).forEach(d=>{const x=spent(d);if(d.fund in committed)committed[d.fund]+=x});
+  const remitted=S.remits.filter(r=>r.parish===pid).reduce((a,r)=>a+r.amount,0);
+  return{priest:r2(b.priest-committed.priest),parish:r2(b.parish-committed.parish),dioceseDue:r2(b.diocese-remitted),earned:b};
+}
+function cashPos(pid){
+  const inc=S.income.filter(e=>e.parish===pid).reduce((a,e)=>a+e.amount,0);
+  const dep=S.deposits.filter(d=>d.parish===pid).reduce((a,d)=>a+d.amount,0);
+  const cashOut=S.disb.filter(d=>d.owner===pid&&d.mode==="cash").reduce((a,d)=>a+spent(d),0);
+  const checkOut=S.disb.filter(d=>d.owner===pid&&d.mode==="check").reduce((a,d)=>a+spent(d),0);
+  const rem=S.remits.filter(r=>r.parish===pid).reduce((a,r)=>a+r.amount,0);
+  return{cash:r2(inc-dep-cashOut),bank:r2(dep-checkOut-rem)};
+}
+function weekSum(pid,w){
+  const inc=S.income.filter(e=>e.parish===pid&&weekOf(e.date)===w);
+  const t={total:0,priest:0,parish:0,diocese:0,n:inc.length};
+  inc.forEach(e=>{const s=shares(e);t.total+=e.amount;t.priest+=s.priest;t.parish+=s.parish;t.diocese+=s.diocese});
+  t.disb=S.disb.filter(d=>d.owner===pid&&weekOf(d.date)===w&&spent(d)>0).reduce((a,d)=>a+spent(d),0);
+  t.dep=S.deposits.filter(d=>d.parish===pid&&weekOf(d.date)===w).reduce((a,d)=>a+d.amount,0);
+  return t;
+}
+function dioceseFund(){
+  const rec=S.remits.filter(r=>r.status==="received").reduce((a,r)=>a+r.amount,0);
+  const out=S.ddisb.reduce((a,d)=>a+spent(d),0);
+  return{received:r2(rec),spent:r2(out),bal:r2(rec-out)};
+}
+const weekStatus=(pid,w)=>(S.weeks[pid]&&S.weeks[pid][w])||{status:"open"};
+const isLocked=(pid,date)=>weekStatus(pid,weekOf(date)).status==="approved";
+const lastWeek=addDays(CUR,-7);
+function overdue(pid){const st=weekStatus(pid,lastWeek).status;const dl=addDays(CUR,2);return st!=="approved"&&TODAY>dl?"overdue":st}
+
+/* ---------- ui helpers ---------- */
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=s=>document.querySelector(s);
+function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),2600)}
+const STATUS={requested:["Awaiting priest","warn"],diocese:["Awaiting diocese","gold"],approved:["Approved, to release","info"],rejected:["Returned","bad"],released:["Released, to liquidate","warn"],liquidation:["Liquidated, to verify","info"],closed:["Closed","good"]};
+const pill=s=>{const x=STATUS[s]||[s,""];return`<span class="pill ${x[1]}">${x[0]}</span>`};
+const WPILL={open:'<span class="pill">Open</span>',submitted:'<span class="pill info">Submitted</span>',approved:'<span class="pill good">Approved and locked</span>',overdue:'<span class="pill bad">Overdue</span>'};
+function splitBar(pr,pa,di){const t=pr+pa+di||1;return`<div class="split" role="img" aria-label="Priest ${peso(pr)}, Parish ${peso(pa)}, Diocese ${peso(di)}"><i style="width:${pr/t*100}%;background:var(--priest)"></i><i style="width:${pa/t*100}%;background:var(--parish)"></i><i style="width:${di/t*100}%;background:var(--diocese)"></i></div>`}
+const LEG=`<div class="legend"><span><b style="background:var(--priest)"></b>Parish Priest 50%</span><span><b style="background:var(--parish)"></b>Parish Fund 40%</span><span><b style="background:var(--diocese)"></b>Diocese Fund 10%</span></div>`;
+function modal(html,onSubmit){
+  const o=document.createElement("div");o.className="overlay";o.innerHTML=`<form class="modal" novalidate>${html}<div class="err" id="merr"></div><div class="actions" style="justify-content:flex-end"><button type="button" class="b ghost" data-x>Cancel</button><button class="b" type="submit">Save</button></div></form>`;
+  document.body.appendChild(o);const f=o.querySelector("form");
+  o.querySelector("[data-x]").onclick=()=>o.remove();o.addEventListener("click",e=>{if(e.target===o)o.remove()});
+  f.onsubmit=e=>{e.preventDefault();const fd=Object.fromEntries(new FormData(f));const err=onSubmit(fd);if(err){o.querySelector("#merr").textContent=err}else{o.remove();render()}};
+  const first=f.querySelector("input,select,textarea");if(first)first.focus();
+}
+
+/* ---------- tabs ---------- */
+const PARISH_TABS=[["dash","Dashboard"],["income","Income"],["disb","Disbursements"],["bank","Deposits and remittance"],["week","Weekly close"],["inv","Inventory"],["reports","Reports"],["log","Audit log"]];
+const DIO_TABS=[["ddash","Diocese overview"],["remit","Remittances"],["dd","Diocese disbursements"],["dreports","Consolidated report"],["log","Audit log"]];
+function tabs(){
+  let list=isDio()&&!ctx.view?DIO_TABS:PARISH_TABS;
+  if(role().vic&&!ctx.view)list=DIO_TABS.filter(t=>["ddash","dreports","log"].includes(t[0]));
+  if(!list.some(t=>t[0]===ctx.tab))ctx.tab=list[0][0];
+  $("#tabs").innerHTML=(isDio()&&ctx.view?`<button data-back>← All parishes</button>`:"")+list.map(([k,l])=>`<button data-tab="${k}" ${ctx.tab===k?'aria-current="page"':""}>${l}</button>`).join("");
+}
+
+/* ---------- views ---------- */
+function vDash(pid){
+  const p=P(pid),f=fundBal(pid),c=cashPos(pid),w=weekSum(pid,CUR),lw=weekSum(pid,lastWeek);
+  const pend=S.disb.filter(d=>d.owner===pid&&["requested","approved","released","liquidation","diocese"].includes(d.status));
+  const ws=overdue(pid);
+  return`<div class="row"><div><h2>${esc(p.name)}</h2><div class="muted small">${esc(p.town)} · ${VIC[p.vic]} · ${esc(p.priest)}, Parish Priest</div></div>
+  <div class="actions">${can("income")?'<button class="b" data-act="addIncome">Record income</button>':""}${can("request")?'<button class="b ghost" data-act="addDisb">Request disbursement</button>':""}</div></div>
+  <div class="grid">
+   <div class="kpi" style="--k:var(--parish)"><span class="l">Parish Fund</span><span class="v">${peso(f.parish)}</span><span class="s">available to spend</span></div>
+   <div class="kpi" style="--k:var(--priest)"><span class="l">Parish Priest share</span><span class="v">${peso(f.priest)}</span><span class="s">not yet drawn</span></div>
+   <div class="kpi" style="--k:var(--diocese)"><span class="l">Due to diocese</span><span class="v">${peso(f.dioceseDue)}</span><span class="s">10% share not yet remitted</span></div>
+   <div class="kpi"><span class="l">Cash on hand</span><span class="v">${peso(c.cash)}</span><span class="s">Bank: ${peso(c.bank)}</span></div>
+  </div>
+  <div class="grid2">
+   <div class="card"><h3>This week · ${weekLabel(CUR)}</h3>
+     <div class="row"><span class="num" style="font-size:1.2rem">${peso(w.total)}</span><span class="muted small">${w.n} entries</span></div>
+     <div style="margin-top:8px">${splitBar(w.priest,w.parish,w.diocese)}</div>${LEG}
+     <p class="small muted" style="margin:10px 0 0">Last week (${weekLabel(lastWeek)}): ${peso(lw.total)} · ${WPILL[ws]}</p></div>
+   <div class="card"><h3>Needs action</h3>${pend.length?`<table><tbody>${pend.map(d=>`<tr><td>${esc(d.payee)}<div class="small muted">${esc(d.purpose)}</div></td><td class="num">${peso(d.amount)}</td><td>${pill(d.status)}</td></tr>`).join("")}</tbody></table>`:'<div class="empty">Nothing waiting.</div>'}</div>
+  </div>`;
+}
+function vIncome(pid){
+  const rows=S.income.filter(e=>e.parish===pid).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id)).slice(0,60);
+  return`<div class="row"><h2>Income</h2>${can("income")?'<button class="b" data-act="addIncome">Record income</button>':""}</div>
+  <p class="muted small" style="margin:0">Each entry is split automatically when saved. Weeks approved by the Parish Priest are locked.</p>
+  <div class="tbl"><table><thead><tr><th>Date</th><th>Category</th><th>OR no.</th><th class="num">Amount</th><th class="num">Priest 50%</th><th class="num">Parish 40%</th><th class="num">Diocese 10%</th></tr></thead><tbody>
+  ${rows.map(e=>{const s=shares(e),c=CATS.find(c=>c.id===e.cat);return`<tr><td>${nice(e.date)}${isLocked(pid,e.date)?' <span class="pill good" title="Week locked">locked</span>':""}</td><td>${esc(c.name)}${c.rule!=="split"?`<div class="small muted">${RULE_LABEL[c.rule]}</div>`:""}</td><td class="small">${esc(e.or)}</td><td class="num">${peso(e.amount)}</td><td class="num">${peso(s.priest)}</td><td class="num">${peso(s.parish)}</td><td class="num">${peso(s.diocese)}</td></tr>`}).join("")}
+  </tbody></table></div>`;
+}
+function disbTable(list,diocese){
+  if(!list.length)return'<div class="card empty">No disbursements yet.</div>';
+  return`<div class="tbl"><table><thead><tr><th>Date</th><th>Payee and purpose</th><th>Fund</th><th class="num">Amount</th><th class="num">Receipts</th><th>Status</th><th>Action</th></tr></thead><tbody>
+  ${list.map(d=>{const a=[];
+    if(diocese){
+      if(d.status==="requested"&&can("dApprove"))a.push(`<button class="b sm" data-act="dApprove" data-id="${d.id}">Approve</button><button class="b sm danger" data-act="reject" data-id="${d.id}">Return</button>`);
+      if(d.status==="approved"&&can("dRelease"))a.push(`<button class="b sm" data-act="release" data-id="${d.id}">Release</button>`);
+      if(d.status==="released"&&can("dRelease"))a.push(`<button class="b sm" data-act="liquidate" data-id="${d.id}">Liquidate</button>`);
+      if(d.status==="liquidation"&&can("dVerify"))a.push(`<button class="b sm" data-act="verify" data-id="${d.id}">Verify and close</button>`);
+    }else{
+      if(d.status==="requested"&&can("approve"))a.push(`<button class="b sm" data-act="approve" data-id="${d.id}">Approve</button><button class="b sm danger" data-act="reject" data-id="${d.id}">Return</button>`);
+      if(d.status==="diocese"&&ROLES.find(r=>r.id===ctx.role).id==="dadmin")a.push(`<button class="b sm" data-act="dApproveParish" data-id="${d.id}">Approve for diocese</button><button class="b sm danger" data-act="reject" data-id="${d.id}">Return</button>`);
+      if(d.status==="approved"&&can("release"))a.push(`<button class="b sm" data-act="release" data-id="${d.id}">Release</button>`);
+      if(d.status==="released"&&can("liquidate"))a.push(`<button class="b sm" data-act="liquidate" data-id="${d.id}">Liquidate</button>`);
+      if(d.status==="liquidation"&&can("verify"))a.push(`<button class="b sm" data-act="verify" data-id="${d.id}">Verify and close</button>`);
+    }
+    const diff=d.receipts!=null&&d.receipts!==d.amount?`<div class="small muted">${d.receipts<d.amount?"Refund "+peso(d.amount-d.receipts):"Reimburse "+peso(d.receipts-d.amount)}</div>`:"";
+    return`<tr><td>${nice(d.date)}</td><td>${esc(d.payee)}<div class="small muted">${esc(d.purpose)} · ${d.mode==="check"?"Check":"Cash"}</div>${d.note?`<div class="small err">${esc(d.note)}</div>`:""}</td><td class="small">${FUND_LABEL[d.fund]}</td><td class="num">${peso(d.amount)}</td><td class="num">${d.receipts!=null?peso(d.receipts):"—"}${diff}</td><td>${pill(d.status)}</td><td><div class="actions">${a.join("")||'<span class="muted small">—</span>'}</div></td></tr>`}).join("")}
+  </tbody></table></div>`;
+}
+function vDisb(pid){
+  const list=S.disb.filter(d=>d.owner===pid).sort((a,b)=>b.date.localeCompare(a.date));
+  const unl=list.filter(d=>d.status==="released");
+  return`<div class="row"><h2>Disbursements and liquidation</h2>${can("request")?'<button class="b" data-act="addDisb">Request disbursement</button>':""}</div>
+  <div class="steps" aria-label="Flow"><span class="on">Request · Treasurer</span><span class="on">Approve · Parish Priest</span><span>Above ${peso(LIMIT)}: diocese approves too</span><span class="on">Release · Treasurer</span><span class="on">Liquidate with receipts</span><span class="on">Verify · Coordinator or PFC member</span></div>
+  ${unl.length?`<div class="banner" style="margin:0">${unl.length} cash advance${unl.length>1?"s":""} not yet liquidated, ${peso(unl.reduce((a,d)=>a+d.amount,0))} in total.</div>`:""}
+  ${disbTable(list,false)}`;
+}
+function vBank(pid){
+  const dep=S.deposits.filter(d=>d.parish===pid).sort((a,b)=>b.date.localeCompare(a.date));
+  const rem=S.remits.filter(r=>r.parish===pid).sort((a,b)=>b.date.localeCompare(a.date));
+  const c=cashPos(pid),f=fundBal(pid);
+  return`<div class="row"><h2>Deposits and remittance</h2><div class="actions">${can("deposit")?'<button class="b" data-act="addDep">Record bank deposit</button>':""}${can("remit")&&f.dioceseDue>0?'<button class="b ghost" data-act="remit">Remit 10% to diocese</button>':""}</div></div>
+  <div class="grid"><div class="kpi"><span class="l">Cash on hand</span><span class="v">${peso(c.cash)}</span><span class="s">should be deposited weekly</span></div><div class="kpi"><span class="l">Bank balance</span><span class="v">${peso(c.bank)}</span><span class="s">${esc(P(pid).bank)}</span></div><div class="kpi" style="--k:var(--diocese)"><span class="l">Due to diocese</span><span class="v">${peso(f.dioceseDue)}</span><span class="s">10% share and special collections</span></div></div>
+  <div class="grid2"><div><h3>Bank deposits</h3><div class="tbl"><table><thead><tr><th>Date</th><th>Deposit slip</th><th class="num">Amount</th></tr></thead><tbody>${dep.map(d=>`<tr><td>${nice(d.date)}</td><td class="small">${esc(d.ref)}<div class="muted">${esc(d.bank)}</div></td><td class="num">${peso(d.amount)}</td></tr>`).join("")}</tbody></table></div></div>
+  <div><h3>Remittances to diocese</h3><div class="tbl"><table><thead><tr><th>Date</th><th>Reference</th><th class="num">Amount</th><th>Status</th></tr></thead><tbody>${rem.map(r=>`<tr><td>${nice(r.date)}</td><td class="small">${esc(r.ref)}</td><td class="num">${peso(r.amount)}</td><td>${r.status==="received"?'<span class="pill good">Received</span>':'<span class="pill warn">Sent, awaiting diocese</span>'}</td></tr>`).join("")}</tbody></table></div></div></div>`;
+}
+function vWeek(pid){
+  const ws=Object.keys(S.weeks[pid]||{}).sort().reverse();
+  return`<div class="row"><h2>Weekly close</h2></div>
+  <p class="muted small" style="margin:0">Weeks run Monday to Sunday. The Finance Coordinator submits by Wednesday, then the Parish Priest approves and the week locks.</p>
+  <div class="tbl"><table><thead><tr><th>Week</th><th class="num">Income</th><th class="num">Priest</th><th class="num">Parish</th><th class="num">Diocese</th><th class="num">Disbursed</th><th class="num">Deposited</th><th>Status</th><th>Action</th></tr></thead><tbody>
+  ${ws.map(w=>{const t=weekSum(pid,w),st=weekStatus(pid,w).status;const show=w===lastWeek&&st!=="approved"&&TODAY>addDays(CUR,2)?"overdue":st;const a=[];
+    if(st==="open"&&w<CUR&&can("submitWeek"))a.push(`<button class="b sm" data-act="submitWeek" data-w="${w}">Submit week</button>`);
+    if(st==="submitted"&&can("approveWeek"))a.push(`<button class="b sm" data-act="approveWeek" data-w="${w}">Approve and lock</button>`);
+    return`<tr><td>${weekLabel(w)}${w===CUR?' <span class="small muted">(current)</span>':""}</td><td class="num">${peso(t.total)}</td><td class="num">${peso(t.priest)}</td><td class="num">${peso(t.parish)}</td><td class="num">${peso(t.diocese)}</td><td class="num">${peso(t.disb)}</td><td class="num">${peso(t.dep)}</td><td>${WPILL[show]}</td><td><div class="actions">${a.join("")||'<span class="muted small">—</span>'}</div></td></tr>`}).join("")}
+  </tbody></table></div>`;
+}
+function vInv(pid){
+  const list=S.assets.filter(a=>a.parish===pid);const tot=list.reduce((a,x)=>a+(x.status==="Disposed"?0:x.cost),0);
+  return`<div class="row"><h2>Property and equipment</h2>${can("asset")?'<button class="b" data-act="addAsset">Add item</button>':""}</div>
+  <p class="muted small" style="margin:0">${list.length} items · acquisition cost of items in service ${peso(tot)}</p>
+  <div class="tbl"><table><thead><tr><th>Tag</th><th>Item</th><th>Category</th><th>Acquired</th><th class="num">Cost</th><th>Condition</th><th>Location</th><th>Status</th></tr></thead><tbody>
+  ${list.map(a=>`<tr><td class="small">${esc(a.tag)}</td><td>${esc(a.name)}</td><td>${esc(a.cat)}</td><td class="small">${esc(a.acq)}</td><td class="num">${peso(a.cost)}</td><td>${esc(a.cond)}</td><td class="small">${esc(a.loc)}</td><td>${can("asset")?`<select data-asset="${a.id}" aria-label="Status of ${esc(a.name)}">${["In use","For repair","Lost","Disposed"].map(s=>`<option ${s===a.status?"selected":""}>${s}</option>`).join("")}</select>`:`<span class="pill ${a.status==="In use"?"good":a.status==="For repair"?"warn":"bad"}">${esc(a.status)}</span>`}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+let repMonth=CUR.slice(0,7);
+function months(){const set=new Set(S.income.map(e=>e.date.slice(0,7)));set.add(CUR.slice(0,7));return[...set].sort().reverse()}
+const mLabel=m=>MON[+m.slice(5,7)-1]+" "+m.slice(0,4);
+function vReports(pid){
+  const inc=S.income.filter(e=>e.parish===pid&&e.date.startsWith(repMonth));
+  const byCat=CATS.map(c=>{const es=inc.filter(e=>e.cat===c.id);const t={c,amt:0,priest:0,parish:0,diocese:0};es.forEach(e=>{const s=shares(e);t.amt+=e.amount;t.priest+=s.priest;t.parish+=s.parish;t.diocese+=s.diocese});return t}).filter(t=>t.amt>0);
+  const T=byCat.reduce((a,t)=>({amt:a.amt+t.amt,priest:a.priest+t.priest,parish:a.parish+t.parish,diocese:a.diocese+t.diocese}),{amt:0,priest:0,parish:0,diocese:0});
+  const ds=S.disb.filter(d=>d.owner===pid&&d.date.startsWith(repMonth)&&spent(d)>0);
+  const dByFund={priest:0,parish:0};ds.forEach(d=>dByFund[d.fund]+=spent(d));
+  return`<div class="row"><h2>Statement of receipts and disbursements</h2><div class="actions"><label class="f" for="repMonth">Month<select id="repMonth">${months().map(m=>`<option value="${m}" ${m===repMonth?"selected":""}>${mLabel(m)}</option>`).join("")}</select></label><button class="b ghost" data-act="copyCsv">Copy as CSV</button></div></div>
+  <div class="muted small">${esc(P(pid).name)} · ${mLabel(repMonth)}</div>
+  <div class="tbl"><table id="repTable"><thead><tr><th>Income category</th><th>Rule</th><th class="num">Amount</th><th class="num">Priest</th><th class="num">Parish Fund</th><th class="num">Diocese Fund</th></tr></thead><tbody>
+  ${byCat.map(t=>`<tr><td>${esc(t.c.name)}</td><td class="small muted">${RULE_LABEL[t.c.rule]}</td><td class="num">${peso(t.amt)}</td><td class="num">${peso(t.priest)}</td><td class="num">${peso(t.parish)}</td><td class="num">${peso(t.diocese)}</td></tr>`).join("")||'<tr><td colspan="6" class="empty">No income recorded this month.</td></tr>'}
+  </tbody><tfoot><tr><td>Total receipts</td><td></td><td class="num">${peso(T.amt)}</td><td class="num">${peso(T.priest)}</td><td class="num">${peso(T.parish)}</td><td class="num">${peso(T.diocese)}</td></tr>
+  <tr><td>Less disbursements</td><td></td><td class="num">${peso(dByFund.priest+dByFund.parish)}</td><td class="num">${peso(dByFund.priest)}</td><td class="num">${peso(dByFund.parish)}</td><td class="num">—</td></tr>
+  <tr><td>Net for the month</td><td></td><td class="num">${peso(T.amt-dByFund.priest-dByFund.parish)}</td><td class="num">${peso(T.priest-dByFund.priest)}</td><td class="num">${peso(T.parish-dByFund.parish)}</td><td class="num">${peso(T.diocese)}</td></tr></tfoot></table></div>
+  <p class="small muted" style="margin:0">In the full system this exports to PDF and Excel and is signed by the Treasurer, Finance Coordinator and Parish Priest.</p>`;
+}
+function vLog(){
+  const pid=curParish();const list=S.log.filter(l=>isDio()&&!ctx.view?(!role().vic||(l.parish&&visIds().includes(l.parish))):l.parish===pid).slice(0,80);
+  return`<h2>Audit log</h2><p class="muted small" style="margin:0">Every change is recorded with who made it and when.</p><div class="tbl"><table><thead><tr><th>When</th><th>Who</th><th>What</th></tr></thead><tbody>${list.map(l=>`<tr><td class="small">${esc(new Date(l.t).toLocaleString("en-PH",{dateStyle:"medium",timeStyle:"short"}))}</td><td class="small">${esc(l.who)}</td><td>${esc(l.what)}</td></tr>`).join("")||'<tr><td colspan="3" class="empty">No activity yet. Actions you take in this prototype appear here.</td></tr>'}</tbody></table></div>`;
+}
+function vDDash(){
+  const df=dioceseFund();const m=CUR.slice(0,7);
+  const rows=visParishes().map(p=>{const inc=S.income.filter(e=>e.parish===p.id&&e.date.startsWith(m)).reduce((a,e)=>a+e.amount,0);const last4=[-4,-3,-2,-1].reduce((a,k)=>a+weekSum(p.id,addDays(CUR,7*k)).total,0);return{p,inc,last4,f:fundBal(p.id),c:cashPos(p.id),ws:overdue(p.id),unl:S.disb.filter(d=>d.owner===p.id&&d.status==="released").length,wait:S.disb.filter(d=>d.owner===p.id&&d.status==="diocese").length}});
+  const max=Math.max(...rows.map(r=>r.last4),1);const tot=rows.reduce((a,r)=>a+r.last4,0);
+  const pendRem=S.remits.filter(r=>r.status==="sent"&&visIds().includes(r.parish));const waitD=S.disb.filter(d=>d.status==="diocese"&&visIds().includes(d.owner));
+  return`<h2>${role().vic?esc(VIC[role().vic]):"All parishes"}</h2>
+  <div class="grid">
+    <div class="kpi"><span class="l">Income, last 4 weeks</span><span class="v">${peso(tot)}</span><span class="s">${rows.length} parishes</span></div>
+    <div class="kpi" style="--k:var(--diocese)"><span class="l">Diocese Fund balance</span><span class="v">${peso(df.bal)}</span><span class="s">received ${peso(df.received)}, spent ${peso(df.spent)}</span></div>
+    <div class="kpi"><span class="l">Remittances to confirm</span><span class="v">${pendRem.length}</span><span class="s">${peso(pendRem.reduce((a,r)=>a+r.amount,0))}</span></div>
+    <div class="kpi" style="--k:var(--bad)"><span class="l">Weekly reports overdue</span><span class="v">${rows.filter(r=>r.ws==="overdue").length}</span><span class="s">week of ${weekLabel(lastWeek)}</span></div>
+  </div>
+  ${waitD.length?`<div class="banner" style="margin:0">${waitD.length} parish disbursement${waitD.length>1?"s are":" is"} above ${peso(LIMIT)} and waiting for diocese approval. Open the parish to review.</div>`:""}
+  <div class="tbl"><table><thead><tr><th>Parish</th><th>Income, last 4 weeks</th><th class="num">Parish Fund</th><th class="num">Cash on hand</th><th class="num">Due to diocese</th><th>Last week</th><th>Flags</th><th></th></tr></thead><tbody>
+  ${rows.map(r=>`<tr><td>${esc(r.p.name)}<div class="small muted">${esc(r.p.priest)} · ${VIC[r.p.vic]}</div></td><td style="min-width:170px"><div class="num" style="text-align:left">${peso(r.last4)}</div><div class="bar" style="width:${r.last4/max*100}%"></div></td><td class="num">${peso(r.f.parish)}</td><td class="num">${peso(r.c.cash)}</td><td class="num">${peso(r.f.dioceseDue)}</td><td>${WPILL[r.ws]}</td><td class="small">${r.unl?`<span class="pill warn">${r.unl} unliquidated</span> `:""}${r.wait?`<span class="pill gold">${r.wait} for approval</span>`:""}</td><td><button class="b sm ghost" data-open="${r.p.id}">Open</button></td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+function vRemit(){
+  const list=S.remits.slice().sort((a,b)=>b.date.localeCompare(a.date));
+  return`<h2>Remittances from parishes</h2><p class="muted small" style="margin:0">Each parish remits its 10% share and special collections. The Diocese Finance Officer confirms receipt, which credits the Diocese Fund.</p>
+  <div class="tbl"><table><thead><tr><th>Date</th><th>Parish</th><th>Reference</th><th class="num">Amount</th><th>Status</th><th></th></tr></thead><tbody>
+  ${list.map(r=>`<tr><td>${nice(r.date)}</td><td>${esc(P(r.parish).name)}</td><td class="small">${esc(r.ref)}</td><td class="num">${peso(r.amount)}</td><td>${r.status==="received"?'<span class="pill good">Received</span>':'<span class="pill warn">Sent</span>'}</td><td>${r.status==="sent"&&can("dReceive")?`<button class="b sm" data-act="receive" data-id="${r.id}">Confirm received</button>`:""}</td></tr>`).join("")}
+  </tbody></table></div>`;
+}
+function vDD(){
+  const df=dioceseFund();
+  return`<div class="row"><h2>Diocese disbursements</h2>${can("dRequest")?'<button class="b" data-act="addDD">Request disbursement</button>':""}</div>
+  <div class="steps"><span class="on">Request · Diocese Finance Officer</span><span class="on">Approve · Diocese Administrator</span><span class="on">Release and liquidate · Finance Officer</span><span class="on">Verify · Administrator</span></div>
+  <div class="grid"><div class="kpi" style="--k:var(--diocese)"><span class="l">Diocese Fund available</span><span class="v">${peso(df.bal)}</span><span class="s">from confirmed remittances</span></div></div>
+  ${disbTable(S.ddisb.slice().sort((a,b)=>b.date.localeCompare(a.date)),true)}`;
+}
+function vDReports(){
+  const m=repMonth;
+  const rows=visParishes().map(p=>{const t={p,amt:0,priest:0,parish:0,diocese:0};S.income.filter(e=>e.parish===p.id&&e.date.startsWith(m)).forEach(e=>{const s=shares(e);t.amt+=e.amount;t.priest+=s.priest;t.parish+=s.parish;t.diocese+=s.diocese});t.disb=S.disb.filter(d=>d.owner===p.id&&d.date.startsWith(m)).reduce((a,d)=>a+spent(d),0);t.rem=S.remits.filter(r=>r.parish===p.id&&r.date.startsWith(m)).reduce((a,r)=>a+r.amount,0);return t}).sort((a,b)=>b.amt-a.amt);
+  const T=rows.reduce((a,t)=>({amt:a.amt+t.amt,priest:a.priest+t.priest,parish:a.parish+t.parish,diocese:a.diocese+t.diocese,disb:a.disb+t.disb,rem:a.rem+t.rem}),{amt:0,priest:0,parish:0,diocese:0,disb:0,rem:0});
+  return`<div class="row"><h2>Consolidated report</h2><div class="actions"><label class="f" for="repMonth">Month<select id="repMonth">${months().map(x=>`<option value="${x}" ${x===m?"selected":""}>${mLabel(x)}</option>`).join("")}</select></label><button class="b ghost" data-act="copyCsv">Copy as CSV</button></div></div>
+  <div class="tbl"><table id="repTable"><thead><tr><th>Parish</th><th class="num">Income</th><th class="num">Priest 50%</th><th class="num">Parish 40%</th><th class="num">Diocese 10%</th><th class="num">Disbursed</th><th class="num">Remitted</th></tr></thead><tbody>
+  ${rows.map(t=>`<tr><td>${esc(t.p.name)}</td><td class="num">${peso(t.amt)}</td><td class="num">${peso(t.priest)}</td><td class="num">${peso(t.parish)}</td><td class="num">${peso(t.diocese)}</td><td class="num">${peso(t.disb)}</td><td class="num">${peso(t.rem)}</td></tr>`).join("")}
+  </tbody><tfoot><tr><td>${role().vic?"All parishes in vicariate":"All parishes"}</td><td class="num">${peso(T.amt)}</td><td class="num">${peso(T.priest)}</td><td class="num">${peso(T.parish)}</td><td class="num">${peso(T.diocese)}</td><td class="num">${peso(T.disb)}</td><td class="num">${peso(T.rem)}</td></tr></tfoot></table></div>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  try{sessionStorage.setItem(KEY+"-ctx",JSON.stringify(ctx))}catch(e){}
+  $("#role").innerHTML=ROLES.map(r=>`<option value="${r.id}" ${r.id===ctx.role?"selected":""}>${r.name}</option>`).join("");
+  $("#parishSel").innerHTML=S.parishes.map(p=>`<option value="${p.id}" ${p.id===ctx.parish?"selected":""}>${esc(p.name)}</option>`).join("");
+  $("#parishWrap").hidden=isDio();
+  $("#sub").textContent=isDio()?(ctx.view?"Sample Diocese · viewing "+P(ctx.view).name:"Sample Diocese · "+(role().vic?VIC[role().vic]:"all parishes")):"Sample Diocese · "+P(ctx.parish).name;
+  tabs();
+  const pid=curParish();const t=ctx.tab;
+  const V={dash:()=>vDash(pid),income:()=>vIncome(pid),disb:()=>vDisb(pid),bank:()=>vBank(pid),week:()=>vWeek(pid),inv:()=>vInv(pid),reports:()=>vReports(pid),log:vLog,ddash:vDDash,remit:vRemit,dd:vDD,dreports:vDReports};
+  $("#main").innerHTML=(V[t]||V.dash)();
+  const rm=$("#repMonth");if(rm)rm.onchange=()=>{repMonth=rm.value;render()};
+  document.querySelectorAll("select[data-asset]").forEach(s=>s.onchange=()=>{const a=S.assets.find(x=>x.id===s.dataset.asset);a.status=s.value;log(`Inventory ${a.tag} set to ${a.status}`,a.parish);toast("Status updated");render()});
+}
+
+/* ---------- actions ---------- */
+const findD=id=>S.disb.find(d=>d.id===id)||S.ddisb.find(d=>d.id===id);
+const ACT={
+  addIncome(){const pid=curParish();
+    modal(`<h2>Record income</h2><label class="f" for="i_date">Date<input id="i_date" name="date" type="date" value="${TODAY}" required></label>
+    <label class="f" for="i_cat">Category<select id="i_cat" name="cat">${CATS.map(c=>`<option value="${c.id}">${esc(c.name)} · ${RULE_LABEL[c.rule]}</option>`).join("")}</select></label>
+    <label class="f" for="i_amt">Amount (₱)<input id="i_amt" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+    <label class="f" for="i_or">Official receipt no.<input id="i_or" name="or" placeholder="OR-0000"></label>
+    <label class="f" for="i_cnt">Counted by (at least two PFC members)<input id="i_cnt" name="counted" placeholder="e.g. Treasurer and PFC Member"></label>
+    <div id="i_prev" class="small muted"></div>`,fd=>{
+      const amount=r2(+fd.amount);if(!(amount>0))return"Enter an amount above zero.";if(!fd.date)return"Pick a date.";
+      if(isLocked(pid,fd.date))return"That week is approved and locked. Record a correction in an open week instead.";
+      if(fd.date>TODAY)return"The date can't be in the future.";
+      const e={id:"I"+(S.seq++),parish:pid,date:fd.date,cat:fd.cat,amount,or:fd.or||"—",by:role().name,counted:fd.counted};
+      S.income.push(e);if(!S.weeks[pid][weekOf(fd.date)])S.weeks[pid][weekOf(fd.date)]={status:"open"};
+      const s=shares(e);log(`Recorded ${CATS.find(c=>c.id===e.cat).name} ${peso(amount)} (Priest ${peso(s.priest)}, Parish ${peso(s.parish)}, Diocese ${peso(s.diocese)})`,pid);toast("Income recorded and split");});
+    const prev=()=>{const a=+$("#i_amt").value||0;const s=shares({cat:$("#i_cat").value,amount:a});$("#i_prev").innerHTML=a?`Split: Priest ${peso(s.priest)} · Parish Fund ${peso(s.parish)} · Diocese Fund ${peso(s.diocese)}`:""};
+    $("#i_amt").oninput=prev;$("#i_cat").onchange=prev;},
+  addDisb(){const pid=curParish();const f=fundBal(pid);
+    modal(`<h2>Request disbursement</h2><label class="f" for="d_fund">From fund<select id="d_fund" name="fund"><option value="parish">Parish Fund · ${peso(f.parish)} available</option><option value="priest">Parish Priest share · ${peso(f.priest)} available</option></select></label>
+    <label class="f" for="d_payee">Payee<input id="d_payee" name="payee" required></label><label class="f" for="d_purpose">Purpose<input id="d_purpose" name="purpose" required></label>
+    <label class="f" for="d_amt">Amount (₱)<input id="d_amt" name="amount" type="number" min="0.01" step="0.01" inputmode="decimal" required></label>
+    <label class="f" for="d_mode">Paid by<select id="d_mode" name="mode"><option value="cash">Cash advance</option><option value="check">Check</option></select></label>
+    <p class="small muted" style="margin:0">Requests above ${peso(LIMIT)} go to the diocese after the Parish Priest approves.</p>`,fd=>{
+      const amount=r2(+fd.amount);if(!fd.payee||!fd.purpose)return"Enter the payee and purpose.";if(!(amount>0))return"Enter an amount above zero.";
+      if(amount>f[fd.fund])return`That is more than the ${FUND_LABEL[fd.fund]} has available (${peso(f[fd.fund])}).`;
+      S.disb.push({id:"D"+(S.seq++),owner:pid,date:TODAY,fund:fd.fund,payee:fd.payee,purpose:fd.purpose,amount,mode:fd.mode,status:"requested",requestedBy:role().name});
+      log(`Requested ${peso(amount)} to ${fd.payee} from ${FUND_LABEL[fd.fund]}`,pid);toast("Sent to the Parish Priest for approval");});},
+  approve(id){const d=findD(id);if(d.amount>LIMIT){d.status="diocese";log(`Approved ${peso(d.amount)} to ${d.payee}; sent to diocese (above limit)`,d.owner);toast("Approved and sent to the diocese")}else{d.status="approved";log(`Approved ${peso(d.amount)} to ${d.payee}`,d.owner);toast("Approved")}render()},
+  dApproveParish(id){const d=findD(id);d.status="approved";log(`Diocese approved ${peso(d.amount)} to ${d.payee}`,d.owner);toast("Approved for release");render()},
+  dApprove(id){const d=findD(id);d.status="approved";log(`Diocese disbursement approved: ${peso(d.amount)} to ${d.payee}`);toast("Approved");render()},
+  reject(id){const d=findD(id);modal(`<h2>Return request</h2><label class="f" for="rj">Reason<textarea id="rj" name="reason" rows="3" required></textarea></label>`,fd=>{if(!fd.reason)return"Give a reason so the requester can fix it.";d.status="rejected";d.note="Returned: "+fd.reason;log(`Returned ${d.payee} request: ${fd.reason}`,d.owner==="diocese"?null:d.owner);toast("Returned with reason")})},
+  release(id){const d=findD(id);d.status="released";d.released=TODAY;log(`Released ${peso(d.amount)} to ${d.payee} by ${d.mode}`,d.owner==="diocese"?null:d.owner);toast("Released. Liquidate when receipts are in.");render()},
+  liquidate(id){const d=findD(id);modal(`<h2>Liquidate</h2><p class="small muted" style="margin:0">${esc(d.payee)} · advance of ${peso(d.amount)}</p>
+    <label class="f" for="lq">Total of official receipts (₱)<input id="lq" name="receipts" type="number" min="0" step="0.01" value="${d.amount}" required></label>
+    <label class="f" for="lqf">Receipt photos<input id="lqf" name="files" type="file" accept="image/*,application/pdf" multiple></label><div id="lqd" class="small muted"></div>`,fd=>{
+      const v=r2(+fd.receipts);if(!(v>=0))return"Enter the receipts total.";d.receipts=v;d.status="liquidation";
+      log(`Liquidated ${d.payee}: receipts ${peso(v)} against ${peso(d.amount)}`,d.owner==="diocese"?null:d.owner);toast(v<d.amount?`Refund ${peso(d.amount-v)} to the fund`:v>d.amount?`Reimburse ${peso(v-d.amount)}`:"Liquidated in full")});
+    const inp=$("#lq"),out=$("#lqd");const u=()=>{const v=+inp.value;out.textContent=v<d.amount?`Refund to fund: ${peso(d.amount-v)}`:v>d.amount?`Reimburse payee: ${peso(v-d.amount)}`:"Fully liquidated"};inp.oninput=u;u();},
+  verify(id){const d=findD(id);d.status="closed";log(`Verified receipts and closed ${d.payee}`,d.owner==="diocese"?null:d.owner);toast("Verified and closed");render()},
+  addDep(){const pid=curParish();const c=cashPos(pid);
+    modal(`<h2>Record bank deposit</h2><p class="small muted" style="margin:0">Cash on hand: ${peso(c.cash)}</p><label class="f" for="bd">Date<input id="bd" name="date" type="date" value="${TODAY}"></label><label class="f" for="ba">Amount (₱)<input id="ba" name="amount" type="number" min="0.01" step="0.01" value="${Math.max(0,c.cash)}"></label><label class="f" for="br">Deposit slip no.<input id="br" name="ref" required></label><label class="f" for="bf">Deposit slip photo<input id="bf" name="slip" type="file" accept="image/*"></label>`,fd=>{
+      const a=r2(+fd.amount);if(!(a>0))return"Enter an amount above zero.";if(a>c.cash+0.001)return`You can't deposit more than the cash on hand (${peso(c.cash)}).`;if(!fd.ref)return"Enter the deposit slip number.";
+      S.deposits.push({id:"B"+(S.seq++),parish:pid,date:fd.date||TODAY,amount:a,bank:P(pid).bank,ref:fd.ref});log(`Deposited ${peso(a)} (${fd.ref})`,pid);toast("Deposit recorded")})},
+  remit(){const pid=curParish();const f=fundBal(pid);
+    modal(`<h2>Remit to diocese</h2><label class="f" for="ra">Amount (₱)<input id="ra" name="amount" type="number" step="0.01" value="${f.dioceseDue}"></label><label class="f" for="rr">Reference<input id="rr" name="ref" value="Bank transfer"></label>`,fd=>{
+      const a=r2(+fd.amount);if(!(a>0))return"Enter an amount above zero.";if(a>f.dioceseDue+0.001)return`That is more than is due (${peso(f.dioceseDue)}).`;
+      S.remits.push({id:"R"+(S.seq++),parish:pid,amount:a,date:TODAY,status:"sent",ref:fd.ref});log(`Remitted ${peso(a)} to diocese`,pid);toast("Remittance sent. The diocese will confirm receipt.")})},
+  receive(id){const r=S.remits.find(x=>x.id===id);r.status="received";log(`Confirmed ${peso(r.amount)} received from ${P(r.parish).name}`);toast("Received and credited to the Diocese Fund");render()},
+  submitWeek(_,w){const pid=curParish();S.weeks[pid][w].status="submitted";S.weeks[pid][w].submittedBy=role().name;log(`Submitted weekly report, ${weekLabel(w)}`,pid);toast("Submitted to the Parish Priest");render()},
+  approveWeek(_,w){const pid=curParish();S.weeks[pid][w].status="approved";S.weeks[pid][w].approvedBy=P(pid).priest;log(`Approved and locked week ${weekLabel(w)}`,pid);toast("Week approved and locked");render()},
+  addAsset(){const pid=curParish();
+    modal(`<h2>Add property or equipment</h2><label class="f" for="an">Item<input id="an" name="name" required></label><label class="f" for="ac">Category<select id="ac" name="cat">${["Land","Building","Vehicle","Equipment","Furniture","Liturgical","Appliance"].map(c=>`<option>${c}</option>`).join("")}</select></label><label class="f" for="aq">Date acquired<input id="aq" name="acq" type="date"></label><label class="f" for="ak">Acquisition cost (₱)<input id="ak" name="cost" type="number" min="0" step="0.01"></label><label class="f" for="ao">Condition<select id="ao" name="cond"><option>Good</option><option>Fair</option><option>Poor</option></select></label><label class="f" for="al">Location<input id="al" name="loc"></label>`,fd=>{
+      if(!fd.name)return"Enter the item name.";const n=S.assets.filter(a=>a.parish===pid).length+1;
+      const a={id:"A"+(S.seq++),parish:pid,tag:`${pid}-${fd.cat.slice(0,3).toUpperCase()}-${String(n).padStart(3,"0")}`,name:fd.name,cat:fd.cat,acq:fd.acq||"—",cost:r2(+fd.cost||0),cond:fd.cond,loc:fd.loc||"—",status:"In use"};
+      S.assets.push(a);log(`Added ${a.tag} ${a.name} to inventory`,pid);toast("Item added")})},
+  addDD(){const df=dioceseFund();
+    modal(`<h2>Diocese disbursement</h2><p class="small muted" style="margin:0">Diocese Fund available: ${peso(df.bal)}</p><label class="f" for="xp">Payee<input id="xp" name="payee" required></label><label class="f" for="xu">Purpose<input id="xu" name="purpose" required></label><label class="f" for="xa">Amount (₱)<input id="xa" name="amount" type="number" min="0.01" step="0.01"></label><label class="f" for="xm">Paid by<select id="xm" name="mode"><option value="check">Check</option><option value="cash">Cash advance</option></select></label>`,fd=>{
+      const a=r2(+fd.amount);if(!fd.payee||!fd.purpose)return"Enter the payee and purpose.";if(!(a>0))return"Enter an amount above zero.";if(a>df.bal)return`That is more than the Diocese Fund has (${peso(df.bal)}).`;
+      S.ddisb.push({id:"DD"+(S.seq++),owner:"diocese",fund:"diocese",date:TODAY,payee:fd.payee,purpose:fd.purpose,amount:a,mode:fd.mode,status:"requested",requestedBy:role().name});log(`Diocese request ${peso(a)} to ${fd.payee}`);toast("Sent to the Diocese Administrator")})},
+  copyCsv(){const t=$("#repTable");const rows=[...t.querySelectorAll("tr")].map(tr=>[...tr.children].map(c=>'"'+c.innerText.replace(/"/g,'""').replace(/\n/g," ")+'"').join(","));const txt=rows.join("\n");
+    const fb=()=>{const ta=document.createElement("textarea");ta.value=txt;document.body.appendChild(ta);ta.select();try{document.execCommand("copy");toast("CSV copied")}catch(e){toast("Select the table to copy it")}ta.remove()};
+    try{navigator.clipboard.writeText(txt).then(()=>toast("CSV copied. Paste into Excel or Sheets."),fb)}catch(e){fb()}}
+};
+document.addEventListener("click",e=>{
+  const t=e.target.closest("[data-tab],[data-act],[data-open],[data-back]");if(!t)return;
+  if(t.dataset.tab){ctx.tab=t.dataset.tab;render();return}
+  if(t.dataset.open){ctx.view=t.dataset.open;ctx.tab="dash";render();return}
+  if("back" in t.dataset){ctx.view=null;ctx.tab="ddash";render();return}
+  const a=ACT[t.dataset.act];if(a)a(t.dataset.id,t.dataset.w);
+});
+$("#role").onchange=e=>{ctx.role=e.target.value;ctx.view=null;ctx.tab=isDio()?"ddash":"dash";render()};
+$("#parishSel").onchange=e=>{ctx.parish=e.target.value;render()};
+$("#reset").onclick=()=>{S=seed();save();ctx.view=null;render();toast("Sample data restored")};
+render();
+})();
+</script>
+
+</html>
